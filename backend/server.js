@@ -3,11 +3,16 @@ const cors = require('cors')
 const mongoose = require('mongoose')
 require('dotenv').config()
 
+const menuRoutes = require('./routes/menuRoutes')
+
 const app = express()
 
-//middleware: lets react talk to the backend and read json
+//middleware
 app.use(cors())
 app.use(express.json())
+
+//routes
+app.use('/api/menu', menuRoutes)
 
 //test route
 app.get('/', (req, res) => {
