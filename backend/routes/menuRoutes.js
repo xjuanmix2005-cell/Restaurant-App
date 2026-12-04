@@ -1,5 +1,6 @@
 const express = require('express')
 const MenuItem = require('../models/MenuItem')
+const { checkLogin, checkAdmin } = require('../middleware/auth')
 
 const router = express.Router()
 
@@ -26,8 +27,8 @@ router.get('/:id', async (req, res) => {
   }
 })
 
-//create a dish
-router.post('/', async (req, res) => {
+//create a dish, only for the admin
+router.post('/', checkLogin, checkAdmin, async (req, res) => {
   try {
     const item = new MenuItem(req.body)
     const savedItem = await item.save()
@@ -37,8 +38,8 @@ router.post('/', async (req, res) => {
   }
 })
 
-//update a dish
-router.put('/:id', async (req, res) => {
+//update a dish, only for the admin
+router.put('/:id', checkLogin, checkAdmin, async (req, res) => {
   try {
     const item = await MenuItem.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
@@ -53,8 +54,8 @@ router.put('/:id', async (req, res) => {
   }
 })
 
-//delete a dish
-router.delete('/:id', async (req, res) => {
+//delete a dish, only for the admin
+router.delete('/:id', checkLogin, checkAdmin, async (req, res) => {
   try {
     const item = await MenuItem.findByIdAndDelete(req.params.id)
     if (!item) {
