@@ -1,17 +1,33 @@
-import { createContext, useState } from 'react'
-import menuData from '../data/menuData'
+import { createContext, useState, useEffect } from 'react'
+import { api } from '../api'
 
-//the context lets all pages share the same data
 export const AppContext = createContext()
 
 export function AppProvider({ children }) {
-  //state - the data we share between pages
-  const [menu, setMenu] = useState(menuData)
+
+  const [menu, setMenu] = useState([])
   const [cart, setCart] = useState([])
   const [orders, setOrders] = useState([])
   const [reservations, setReservations] = useState([])
-  const [role, setRole] = useState('customer') // customer or admin
+  const [role, setRole] = useState('customer')
   const [nextMenuId, setNextMenuId] = useState(13)
+
+  useEffect(() => {
+    loadMenu()
+  }, [])
+
+  async function loadMenu() {
+    try {
+      const data = await api('/menu')
+      const list = []
+      for (let i = 0; i < data.length; i++) {
+        list.push({ ...data[i], id: data[i]._id })
+      }
+      setMenu(list)
+    } catch (error) {
+      console.log(error.message)
+    }
+  }
 
   //Cart
 
@@ -21,7 +37,6 @@ export function AppProvider({ children }) {
     const newCart = []
     for (let i = 0; i < cart.length; i++) {
       if (cart[i].id === dish.id) {
-        //the dish is already in the cart, so add 1 to the quantity
         found = true
         newCart.push({ ...cart[i], quantity: cart[i].quantity + 1 })
       } else {
@@ -35,7 +50,7 @@ export function AppProvider({ children }) {
     setCart(newCart)
   }
 
-  //change the quantity of a dish 
+  //change the quantity of a dish
   function changeQuantity(id, amount) {
     const newCart = []
     for (let i = 0; i < cart.length; i++) {
@@ -146,7 +161,7 @@ export function AppProvider({ children }) {
     setMenu(newMenu)
   }
 
-  //Resevations
+  //Reservations
 
   //save a new reservation
   function addReservation(reservation) {
