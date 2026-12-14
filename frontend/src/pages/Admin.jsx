@@ -18,12 +18,16 @@ function Admin() {
   //editingId is null when we are adding, or the dish id when we are editing
   const [editingId, setEditingId] = useState(null)
 
+  //message to show if the backend answers with an error or with ok
+  const [message, setMessage] = useState('')
+  const [isError, setIsError] = useState(false)
+
   //only admins can see this page
   if (role !== 'admin') {
     return (
       <div className="page">
         <h1>Admin</h1>
-                <p>Only admins can see this page. Please log in as an admin.</p>
+        <p>Only admins can see this page. Please log in as an admin.</p>
       </div>
     )
   }
@@ -40,12 +44,13 @@ function Admin() {
   }
 
   //add a new dish or save the changes of an existing one
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
 
     //check name and price
     if (name === '' || price === '' || Number(price) <= 0) {
-      alert('Name and a valid price are required')
+      setIsError(true)
+      setMessage('Name and a valid price are required')
       return
     }
 
@@ -58,12 +63,21 @@ function Admin() {
       dietary: dietary,
     }
 
-    if (editingId === null) {
-      addMenuItem(dish)
-    } else {
-      updateMenuItem(editingId, dish)
+    try {
+      if (editingId === null) {
+        await addMenuItem(dish)
+        setMessage('Dish added')
+      } else {
+        await updateMenuItem(editingId, dish)
+        setMessage('Dish updated')
+      }
+      setIsError(false)
+      clearForm()
+    } catch (error) {
+      //the message comes from the backend
+      setIsError(true)
+      setMessage(error.message)
     }
-    clearForm()
   }
 
   //put the dish data inside the form so it can be edited
@@ -75,6 +89,34 @@ function Admin() {
     setIngredients(item.ingredients)
     setPrice(item.price)
     setDietary(item.dietary)
+    setMessage('')
+  }
+
+  //delete a dish after asking
+  async function handleDelete(id) {
+    if (window.confirm('Delete this dish?') === false) {
+      return
+    }
+    try {
+      await deleteMenuItem(id)
+      setIsError(false)
+      setMessage('Dish deleted')
+    } catch (error) {
+      setIsError(true)
+      setMessage(error.message)
+    }
+  }
+
+  //change if a dish is available or not
+  async function handleToggle(id) {
+    try {
+      await toggleAvailability(id)
+      setIsError(false)
+      setMessage('Availability changed')
+    } catch (error) {
+      setIsError(true)
+      setMessage(error.message)
+    }
   }
 
   return (
@@ -101,6 +143,8 @@ function Admin() {
         <button type="submit">{editingId === null ? 'Add item' : 'Save changes'}</button>
       </form>
 
+      {message !== '' && <p className={isError ? 'error' : 'success'}>{message}</p>}
+
       <h2>Menu items</h2>
       {menu.map((item) => (
         <div className="row" key={item.id}>
@@ -108,9 +152,9 @@ function Admin() {
             {item.name} (${item.price.toFixed(2)}) - {item.available ? 'Available' : 'Not available'}
           </span>
           <div>
-            <button onClick={() => toggleAvailability(item.id)}>Change availability</button>
+            <button onClick={() => handleToggle(item.id)}>Change availability</button>
             <button onClick={() => startEdit(item)}>Edit</button>
-            <button onClick={() => deleteMenuItem(item.id)}>Delete</button>
+            <button onClick={() => handleDelete(item.id)}>Delete</button>
           </div>
         </div>
       ))}

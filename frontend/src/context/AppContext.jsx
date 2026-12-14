@@ -10,12 +10,11 @@ export function AppProvider({ children }) {
   const [cart, setCart] = useState([])
   const [orders, setOrders] = useState([])
   const [reservations, setReservations] = useState([])
-  const [nextMenuId, setNextMenuId] = useState(13)
 
-  //the logged user (it is saved in the browser, so it stays after reloading)
+  //the logged user 
   const [user, setUser] = useState(getUser())
 
-  //the role comes from the logged user: customer, admin or guest (nobody logged in)
+  //the role comes from the logged user customer, admin or guest
   let role = 'guest'
   if (user) {
     role = user.role
@@ -157,45 +156,37 @@ export function AppProvider({ children }) {
     setOrders(newOrders)
   }
 
-  //Menu, it's used by the Admin
+  //Menu
 
   //create a new dish
-  function addMenuItem(dish) {
-    dish.id = nextMenuId
-    dish.available = true
-    setMenu([...menu, dish])
-    setNextMenuId(nextMenuId + 1)
+  async function addMenuItem(dish) {
+    await api('/menu', 'POST', dish)
+    await loadMenu()
   }
 
   //update a dish
-  function updateMenuItem(id, newDish) {
-    const newMenu = []
-    for (let i = 0; i < menu.length; i++) {
-      if (menu[i].id === id) {
-        newMenu.push({ ...newDish, id: id, available: menu[i].available })
-      } else {
-        newMenu.push(menu[i])
-      }
-    }
-    setMenu(newMenu)
+  async function updateMenuItem(id, newDish) {
+    await api('/menu/' + id, 'PUT', newDish)
+    await loadMenu()
   }
 
   //delete a dish
-  function deleteMenuItem(id) {
-    setMenu(menu.filter((item) => item.id !== id))
+  async function deleteMenuItem(id) {
+    await api('/menu/' + id, 'DELETE')
+    await loadMenu()
   }
 
   //switch a dish between available and not available
-  function toggleAvailability(id) {
-    const newMenu = []
+  async function toggleAvailability(id) {
+    //find the dish to know its current availability
+    let dish = null
     for (let i = 0; i < menu.length; i++) {
       if (menu[i].id === id) {
-        newMenu.push({ ...menu[i], available: !menu[i].available })
-      } else {
-        newMenu.push(menu[i])
+        dish = menu[i]
       }
     }
-    setMenu(newMenu)
+    await api('/menu/' + id, 'PUT', { available: !dish.available })
+    await loadMenu()
   }
 
   //Reservations
