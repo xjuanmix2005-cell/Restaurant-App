@@ -6,6 +6,8 @@ import Cart from './pages/Cart'
 import Reservations from './pages/Reservations'
 import Chat from './pages/Chat'
 import Admin from './pages/Admin'
+import Login from './pages/Login'
+import Register from './pages/Register'
 
 function App() {
   return (
@@ -18,6 +20,8 @@ function App() {
         <Route path="/reservations" element={<Reservations />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
       </Routes>
     </div>
   )

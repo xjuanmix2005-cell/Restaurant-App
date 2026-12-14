@@ -23,7 +23,7 @@ function Admin() {
     return (
       <div className="page">
         <h1>Admin</h1>
-        <p>Only admins can see this page. Switch to admin mode in the top bar.</p>
+                <p>Only admins can see this page. Please log in as an admin.</p>
       </div>
     )
   }

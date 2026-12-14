@@ -3,16 +3,7 @@ import { useContext } from 'react'
 import { AppContext } from '../context/AppContext'
 
 function Navbar() {
-  const { role, setRole, getCartCount } = useContext(AppContext)
-
-  //switch between customer and admin
-  function changeRole() {
-    if (role === 'customer') {
-      setRole('admin')
-    } else {
-      setRole('customer')
-    }
-  }
+  const { user, role, logout, getCartCount } = useContext(AppContext)
 
   return (
     <nav className="navbar">
@@ -23,10 +14,22 @@ function Navbar() {
         <Link to="/cart">Cart ({getCartCount()})</Link>
         <Link to="/reservations">Reservations</Link>
         <Link to="/chat">AI Chat</Link>
-        {/* Only show the Admin link if the role is admin*/}
+        {/* Only show the Admin link if the logged user is an admin */}
         {role === 'admin' && <Link to="/admin">Admin</Link>}
       </div>
-      <button onClick={changeRole}>Mode: {role}</button>
+
+      {/* If there is a logged user show the name and Logout, if not show Login and Register */}
+      {user ? (
+        <div className="links">
+          <span>Hi, {user.name}</span>
+          <button onClick={logout}>Logout</button>
+        </div>
+      ) : (
+        <div className="links">
+          <Link to="/login">Login</Link>
+          <Link to="/register">Register</Link>
+        </div>
+      )}
     </nav>
   )
 }

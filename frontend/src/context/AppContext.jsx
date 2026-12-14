@@ -1,17 +1,52 @@
 import { createContext, useState, useEffect } from 'react'
-import { api } from '../api'
+import { api, saveSession, clearSession, getUser } from '../api'
 
+//the context lets all pages share the same data
 export const AppContext = createContext()
 
 export function AppProvider({ children }) {
-
+  //state - the data we share between pages
   const [menu, setMenu] = useState([])
   const [cart, setCart] = useState([])
   const [orders, setOrders] = useState([])
   const [reservations, setReservations] = useState([])
-  const [role, setRole] = useState('customer')
   const [nextMenuId, setNextMenuId] = useState(13)
 
+  //the logged user (it is saved in the browser, so it stays after reloading)
+  const [user, setUser] = useState(getUser())
+
+  //the role comes from the logged user: customer, admin or guest (nobody logged in)
+  let role = 'guest'
+  if (user) {
+    role = user.role
+  }
+
+  //Login
+
+  //log in with the backend and save the token
+  async function login(email, password) {
+    const data = await api('/auth/login', 'POST', { email: email, password: password })
+    saveSession(data.token, data.user)
+    setUser(data.user)
+  }
+
+  //create a new account
+  async function register(name, email, password) {
+    await api('/auth/register', 'POST', { name: name, email: email, password: password })
+  }
+
+  //log out: remove the token and clean the data of that user
+  function logout() {
+    clearSession()
+    setUser(null)
+    setCart([])
+    setOrders([])
+    setReservations([])
+  }
+
+  //Menu from the backend
+
+  //load the menu from the database when the app starts
   useEffect(() => {
     loadMenu()
   }, [])
@@ -21,6 +56,7 @@ export function AppProvider({ children }) {
       const data = await api('/menu')
       const list = []
       for (let i = 0; i < data.length; i++) {
+        //the database uses _id, our pages use id
         list.push({ ...data[i], id: data[i]._id })
       }
       setMenu(list)
@@ -37,6 +73,7 @@ export function AppProvider({ children }) {
     const newCart = []
     for (let i = 0; i < cart.length; i++) {
       if (cart[i].id === dish.id) {
+        //the dish is already in the cart, so add 1 to the quantity
         found = true
         newCart.push({ ...cart[i], quantity: cart[i].quantity + 1 })
       } else {
@@ -187,7 +224,8 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider
       value={{
-        menu, cart, orders, reservations, role, setRole,
+        user, role, login, register, logout,
+        menu, cart, orders, reservations,
         addToCart, changeQuantity, removeFromCart, getCartTotal, getCartCount,
         placeOrder, updateOrderStatus,
         addMenuItem, updateMenuItem, deleteMenuItem, toggleAvailability,

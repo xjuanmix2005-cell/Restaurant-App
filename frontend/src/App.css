@@ -117,3 +117,13 @@ button:disabled {
 .suggestions {
   margin-bottom: 10px;
 }
+.auth-form {
+  flex-direction: column;
+  max-width: 350px;
+}
+
+.error {
+  background: #f8d7da;
+  padding: 10px;
+  border-radius: 4px;
+}
