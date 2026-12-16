@@ -119,6 +119,18 @@ function Admin() {
     }
   }
 
+  //change the status of an order
+  async function handleOrderStatus(id, status) {
+    try {
+      await updateOrderStatus(id, status)
+      setIsError(false)
+      setMessage('Order status changed')
+    } catch (error) {
+      setIsError(true)
+      setMessage(error.message)
+    }
+  }
+
   return (
     <div className="page">
       <h1>Admin Dashboard</h1>
@@ -165,8 +177,10 @@ function Admin() {
       ) : (
         orders.map((order) => (
           <div className="row" key={order.id}>
-            <span>Order #{order.id} - ${order.total.toFixed(2)} ({order.type})</span>
-            <select value={order.status} onChange={(e) => updateOrderStatus(order.id, e.target.value)}>
+            <span>
+              Order #{order.id.slice(-6)} - {order.user && order.user.name} - ${order.total.toFixed(2)} ({order.type})
+            </span>
+            <select value={order.status} onChange={(e) => handleOrderStatus(order.id, e.target.value)}>
               <option>Pending</option>
               <option>Preparing</option>
               <option>Ready</option>

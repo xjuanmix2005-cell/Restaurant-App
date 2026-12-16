@@ -11,10 +11,10 @@ export function AppProvider({ children }) {
   const [orders, setOrders] = useState([])
   const [reservations, setReservations] = useState([])
 
-  //the logged user 
+  //the logged user (it is saved in the browser, so it stays after reloading)
   const [user, setUser] = useState(getUser())
 
-  //the role comes from the logged user customer, admin or guest
+  //the role comes from the logged user: customer, admin or guest (nobody logged in)
   let role = 'guest'
   if (user) {
     role = user.role
@@ -59,6 +59,38 @@ export function AppProvider({ children }) {
         list.push({ ...data[i], id: data[i]._id })
       }
       setMenu(list)
+    } catch (error) {
+      console.log(error.message)
+    }
+  }
+
+  //Orders from the backend
+
+  //load the orders every time the user changes (login or logout)
+  useEffect(() => {
+    loadOrders()
+  }, [user])
+
+  async function loadOrders() {
+    //nobody is logged in, so there are no orders
+    if (user === null) {
+      setOrders([])
+      return
+    }
+
+    try {
+      //the admin sees all the orders, a customer only sees his own
+      let path = '/orders/my'
+      if (role === 'admin') {
+        path = '/orders'
+      }
+
+      const data = await api(path)
+      const list = []
+      for (let i = 0; i < data.length; i++) {
+        list.push({ ...data[i], id: data[i]._id })
+      }
+      setOrders(list)
     } catch (error) {
       console.log(error.message)
     }
@@ -128,35 +160,27 @@ export function AppProvider({ children }) {
 
   //Orders
 
-  //create an order with what is in the cart, then empty the cart
-  function placeOrder(type) {
-    const newOrder = {
-      id: orders.length + 1,
-      items: cart,
-      total: getCartTotal(),
-      type: type,
-      status: 'Pending',
+  //send the cart to the backend to create the order, then empty the cart
+  async function placeOrder(type) {
+    //the backend only needs the id and the quantity of each dish
+    const items = []
+    for (let i = 0; i < cart.length; i++) {
+      items.push({ menuItem: cart[i].id, quantity: cart[i].quantity })
     }
-    setOrders([...orders, newOrder])
+
+    const order = await api('/orders', 'POST', { items: items, type: type })
     setCart([])
-    return newOrder
+    await loadOrders()
+    return { ...order, id: order._id }
   }
 
-  //change the status of an order
-  function updateOrderStatus(id, status) {
-    const newOrders = []
-    for (let i = 0; i < orders.length; i++) {
-      if (orders[i].id === id) {
-        // ... copies the order, then we change only the status
-        newOrders.push({ ...orders[i], status: status })
-      } else {
-        newOrders.push(orders[i])
-      }
-    }
-    setOrders(newOrders)
+  //change the status of an order (only the admin)
+  async function updateOrderStatus(id, status) {
+    await api('/orders/' + id + '/status', 'PUT', { status: status })
+    await loadOrders()
   }
 
-  //Menu
+  //Menu, it's used by the Admin (it talks to the backend)
 
   //create a new dish
   async function addMenuItem(dish) {
