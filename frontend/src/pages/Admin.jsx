@@ -131,6 +131,18 @@ function Admin() {
     }
   }
 
+  //approve or cancel a reservation
+  async function handleReservationStatus(id, status) {
+    try {
+      await updateReservationStatus(id, status)
+      setIsError(false)
+      setMessage('Reservation ' + status)
+    } catch (error) {
+      setIsError(true)
+      setMessage(error.message)
+    }
+  }
+
   return (
     <div className="page">
       <h1>Admin Dashboard</h1>
@@ -196,10 +208,12 @@ function Admin() {
       ) : (
         reservations.map((r) => (
           <div className="row" key={r.id}>
-            <span>{r.type} - {r.name} - {r.date} {r.time} - {r.status}</span>
+            <span>
+              {r.type} - {r.user && r.user.name} - Table {r.tableNumber} - {r.date} {r.time} - {r.status}
+            </span>
             <div>
-              <button onClick={() => updateReservationStatus(r.id, 'Approved')}>Approve</button>
-              <button onClick={() => updateReservationStatus(r.id, 'Cancelled')}>Cancel</button>
+              <button onClick={() => handleReservationStatus(r.id, 'Approved')}>Approve</button>
+              <button onClick={() => handleReservationStatus(r.id, 'Cancelled')}>Cancel</button>
             </div>
           </div>
         ))

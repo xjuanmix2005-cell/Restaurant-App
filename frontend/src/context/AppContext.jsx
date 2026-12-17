@@ -64,11 +64,12 @@ export function AppProvider({ children }) {
     }
   }
 
-  //Orders from the backend
+  //Orders and reservations from the backend
 
-  //load the orders every time the user changes (login or logout)
+  //load them every time the user changes (login or logout)
   useEffect(() => {
     loadOrders()
+    loadReservations()
   }, [user])
 
   async function loadOrders() {
@@ -91,6 +92,31 @@ export function AppProvider({ children }) {
         list.push({ ...data[i], id: data[i]._id })
       }
       setOrders(list)
+    } catch (error) {
+      console.log(error.message)
+    }
+  }
+
+  async function loadReservations() {
+    //nobody is logged in, so there are no reservations
+    if (user === null) {
+      setReservations([])
+      return
+    }
+
+    try {
+      //the admin sees all the reservations, a customer only sees his own
+      let path = '/reservations/my'
+      if (role === 'admin') {
+        path = '/reservations'
+      }
+
+      const data = await api(path)
+      const list = []
+      for (let i = 0; i < data.length; i++) {
+        list.push({ ...data[i], id: data[i]._id })
+      }
+      setReservations(list)
     } catch (error) {
       console.log(error.message)
     }
@@ -215,24 +241,22 @@ export function AppProvider({ children }) {
 
   //Reservations
 
-  //save a new reservation
-  function addReservation(reservation) {
-    reservation.id = reservations.length + 1
-    reservation.status = 'Pending'
-    setReservations([...reservations, reservation])
+  //send a new reservation to the backend
+  async function addReservation(reservation) {
+    await api('/reservations', 'POST', reservation)
+    await loadReservations()
   }
 
-  //change the status of a reservation Approved or Cancelled
-  function updateReservationStatus(id, status) {
-    const newReservations = []
-    for (let i = 0; i < reservations.length; i++) {
-      if (reservations[i].id === id) {
-        newReservations.push({ ...reservations[i], status: status })
-      } else {
-        newReservations.push(reservations[i])
-      }
-    }
-    setReservations(newReservations)
+  //the customer cancels his own reservation
+  async function cancelReservation(id) {
+    await api('/reservations/' + id, 'DELETE')
+    await loadReservations()
+  }
+
+  //the admin changes the status of a reservation: Approved or Cancelled
+  async function updateReservationStatus(id, status) {
+    await api('/reservations/' + id + '/status', 'PUT', { status: status })
+    await loadReservations()
   }
 
   //everything inside value can be used by the other components
@@ -244,7 +268,7 @@ export function AppProvider({ children }) {
         addToCart, changeQuantity, removeFromCart, getCartTotal, getCartCount,
         placeOrder, updateOrderStatus,
         addMenuItem, updateMenuItem, deleteMenuItem, toggleAvailability,
-        addReservation, updateReservationStatus,
+        addReservation, cancelReservation, updateReservationStatus,
       }}
     >
       {children}
